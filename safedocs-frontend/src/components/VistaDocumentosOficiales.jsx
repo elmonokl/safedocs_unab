@@ -6,7 +6,7 @@ import { useAuth } from '../contexts/AuthContext'
 
 function VistaDocumentosOficiales({ cambiarVista }) {
   const { user } = useAuth()
-  const isProfessor = user?.role === 'professor'
+  const isProfessor = ['professor', 'admin', 'super_admin'].includes(user?.role)
   const [allDocuments, setAllDocuments] = useState([])
   const [documents, setDocuments] = useState([])
   const [loading, setLoading] = useState(true)
@@ -170,7 +170,7 @@ function VistaDocumentosOficiales({ cambiarVista }) {
               Documentos Oficiales
             </h1>
             <p className="text-sm text-gray-600 dark:text-gray-400 mt-2">
-              Documentos reglamentarios publicados por profesores
+              Documentos oficiales publicados por profesores o administradores
             </p>
           </div>
           {isProfessor && (

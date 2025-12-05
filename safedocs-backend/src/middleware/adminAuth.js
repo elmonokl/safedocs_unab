@@ -10,13 +10,24 @@ const requireAdmin = async (req, res, next) => {
       });
     }
 
-    if (!req.user.isAdmin()) {
+    // Cargar usuario real para usar métodos del modelo
+    const dbUser = await User.findById(req.user.userId);
+    if (!dbUser) {
+      return res.status(401).json({
+        success: false,
+        message: 'Usuario no encontrado'
+      });
+    }
+
+    if (!dbUser.isAdmin()) {
       return res.status(403).json({
         success: false,
         message: 'Acceso denegado. Se requieren permisos de administrador'
       });
     }
 
+    // compartir usuario cargado en la request para otros middlewares/controladores
+    req.adminUser = dbUser;
     next();
   } catch (error) {
     console.error('Error en middleware de admin:', error);
@@ -38,13 +49,29 @@ const requirePermission = (permission) => {
         });
       }
 
-      if (!req.user.hasPermission(permission)) {
+      // Reutilizar usuario cargado si viene de requireAdmin
+      const dbUser = req.adminUser || await User.findById(req.user.userId);
+      if (!dbUser) {
+        return res.status(401).json({
+          success: false,
+          message: 'Usuario no encontrado'
+        });
+      }
+
+      // Super admin siempre tiene permisos
+      if (dbUser.role === 'super_admin') {
+        req.adminUser = dbUser;
+        return next();
+      }
+
+      if (!dbUser.hasPermission(permission)) {
         return res.status(403).json({
           success: false,
           message: `Acceso denegado. Se requiere el permiso: ${permission}`
         });
       }
 
+      req.adminUser = dbUser;
       next();
     } catch (error) {
       console.error('Error en middleware de permisos:', error);
@@ -67,7 +94,7 @@ const requireSuperAdmin = async (req, res, next) => {
     }
 
     // Verificar que el usuario es super admin
-    const user = await User.findById(req.user.userId);
+    const user = req.adminUser || await User.findById(req.user.userId);
     if (!user || user.role !== 'super_admin') {
       return res.status(403).json({
         success: false,
@@ -75,6 +102,7 @@ const requireSuperAdmin = async (req, res, next) => {
       });
     }
 
+    req.adminUser = user;
     next();
   } catch (error) {
     console.error('Error en middleware de super admin:', error);

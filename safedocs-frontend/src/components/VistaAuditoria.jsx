@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from 'react'
 import { FileText, ChevronLeft, ChevronRight } from 'lucide-react'
 import { apiFetch } from '../utils/api'
+import { useAuth } from '../contexts/AuthContext'
 
 /**
  * Vista de Auditoría
  * Muestra todos los registros de actividad del sistema
  */
 function VistaAuditoria({ cambiarVista }) {
+  const { user } = useAuth()
   const [eventos, setEventos] = useState([])
   const [estadisticas, setEstadisticas] = useState(null)
   const [cargando, setCargando] = useState(true)
@@ -54,8 +56,9 @@ function VistaAuditoria({ cambiarVista }) {
       download: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400',
       view: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400',
       update: 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400',
-      comment: 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300',
-      like: 'bg-pink-100 text-pink-700 dark:bg-pink-900/30 dark:text-pink-400'
+      share: 'bg-teal-100 text-teal-700 dark:bg-teal-900/30 dark:text-teal-300',
+      add_favorite: 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300',
+      remove_favorite: 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-300'
     }
     return colores[accion] || 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300'
   }
@@ -67,11 +70,15 @@ function VistaAuditoria({ cambiarVista }) {
       download: 'Descarga',
       view: 'Visualización',
       update: 'Actualización',
-      comment: 'Comentario',
-      like: 'Me gusta'
+      share: 'Compartido',
+      add_favorite: 'Agregado a favoritos',
+      remove_favorite: 'Eliminado de favoritos'
     }
     return textos[accion] || accion
   }
+
+  const isPrivileged = ['admin', 'super_admin', 'professor'].includes(user?.role)
+  const eventosFiltrados = isPrivileged ? eventos : eventos.filter(evt => !evt.isAdminAction)
 
   return (
     <div className="min-h-screen bg-gray-100 dark:bg-gray-900">
@@ -141,8 +148,9 @@ function VistaAuditoria({ cambiarVista }) {
                 <option value="download">Descargas</option>
                 <option value="view">Visualizaciones</option>
                 <option value="update">Actualizaciones</option>
-                <option value="comment">Comentarios</option>
-                <option value="like">Me gusta</option>
+                <option value="share">Compartidos</option>
+                <option value="add_favorite">Agregados a favoritos</option>
+                <option value="remove_favorite">Eliminados de favoritos</option>
               </select>
             </div>
           </div>
@@ -164,7 +172,7 @@ function VistaAuditoria({ cambiarVista }) {
           ) : (
               <>
                 <ul className="divide-y divide-gray-200 dark:divide-gray-700">
-                  {eventos.map((evt) => (
+                  {eventosFiltrados.map((evt) => (
                     <li key={evt.id} className="p-5 hover:bg-gradient-to-r hover:from-gray-50 hover:to-blue-50/30 dark:hover:from-gray-700/50 dark:hover:to-gray-700/30 transition-all duration-200 group">
                       <div className="flex items-start justify-between gap-4">
                         <div className="flex-1 min-w-0">
@@ -202,8 +210,13 @@ function VistaAuditoria({ cambiarVista }) {
                             </div>
                           )}
                         </div>
-                        <span className={`inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-bold shadow-sm ${getAccionColor(evt.action)} dark:${getAccionColor(evt.action).replace('bg-', 'dark:bg-').replace('text-', 'dark:text-')}`}>
+                        <span className={`inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-bold shadow-sm ${
+                          evt.isAdminAction
+                            ? 'bg-amber-200 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200'
+                            : `${getAccionColor(evt.action)} dark:${getAccionColor(evt.action).replace('bg-', 'dark:bg-').replace('text-', 'dark:text-')}`
+                        }`}>
                           {getAccionTexto(evt.action)}
+                          {evt.isAdminAction && <span className="ml-2 text-[10px] font-semibold uppercase">Admin</span>}
                         </span>
                       </div>
                     </li>

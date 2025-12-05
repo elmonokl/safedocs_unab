@@ -43,6 +43,12 @@ router.get('/documents/reported',
   AdminController.getReportedDocuments
 );
 
+// Auditoría para administradores (descargas, eliminaciones, baja de cuentas)
+router.get('/audit',
+  requireAdmin,
+  AdminController.getAuditActivity
+);
+
 // Eliminar documento como admin (requiere permiso de gestión de documentos)
 router.delete('/documents/:documentId',
   requirePermission('manage_documents'),
@@ -55,6 +61,12 @@ router.delete('/documents/:documentId',
       .withMessage('El motivo debe tener entre 1 y 500 caracteres')
   ],
   AdminController.deleteDocumentAsAdmin
+);
+
+// Eliminar usuario (requiere permiso de gestión de usuarios)
+router.delete('/users/:userId',
+  requirePermission('manage_users'),
+  AdminController.deleteUser
 );
 
 // Rutas solo para super administradores

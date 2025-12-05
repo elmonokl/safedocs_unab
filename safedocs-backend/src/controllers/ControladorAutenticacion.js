@@ -361,16 +361,36 @@ class AuthController {
             { senderId: userId },
             { receiverId: userId }
           ]
-        }),
-        AuditLog.deleteMany({
-          $or: [
-            { userId: userId },
-            { actorId: userId }
-          ]
         })
       ]);
 
       const documents = await Document.find({ userId: userId });
+
+      // Registrar evento de eliminación de cuenta
+      try {
+        await AuditLog.createLog({
+          userId: userId,
+          actorId: userId,
+          action: 'account_delete',
+          description: `El usuario ${user.name} eliminó su cuenta`,
+          comment: user.email || ''
+        });
+      } catch (auditError) {
+        console.error('Error registrando eliminación de cuenta en auditoría:', auditError);
+      }
+
+      // Registrar en auditoría la eliminación de documentos asociada a la baja de la cuenta
+      if (documents.length > 0) {
+        const auditLogs = documents.map((doc) => AuditLog.createLog({
+          userId: userId,
+          actorId: userId,
+          documentId: doc._id,
+          action: 'delete',
+          description: `Documento "${doc.title}" eliminado al eliminar la cuenta`,
+          comment: doc.fileName ? `Archivo: ${doc.fileName}` : ''
+        }));
+        await Promise.allSettled(auditLogs);
+      }
       
       const deletePromises = documents.map(async (doc) => {
         try {

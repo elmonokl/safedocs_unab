@@ -17,7 +17,7 @@ function SubirDocumentoOficial({ cambiarVista, onSuccess, showToast }) {
   const inputRef = useRef(null)
   const uploadRef = useRef(null)
 
-  if (user?.role !== 'professor') {
+  if (!['professor', 'admin', 'super_admin'].includes(user?.role)) {
     return (
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
         <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-8 max-w-md w-full text-center">
@@ -26,7 +26,7 @@ function SubirDocumentoOficial({ cambiarVista, onSuccess, showToast }) {
             Acceso Restringido
           </h2>
           <p className="text-gray-600 dark:text-gray-400 mb-4">
-            Solo los profesores pueden subir documentos oficiales.
+            Solo profesores o administradores pueden subir documentos oficiales.
           </p>
           <button
             onClick={() => cambiarVista('dashboard')}

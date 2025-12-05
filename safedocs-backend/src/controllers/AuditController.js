@@ -1,4 +1,5 @@
 const AuditLog = require('../models/AuditLog');
+const User = require('../models/User');
 
 class AuditController {
   static async getAllAuditLogs(req, res) {
@@ -9,6 +10,17 @@ class AuditController {
       if (action) filters.action = action;
       if (actorId) filters.actorId = actorId;
       if (documentId) filters.documentId = documentId;
+
+      // Si el usuario no es profesor ni admin, ocultar acciones de admins
+      const requesterRole = req.user?.role;
+      const isPrivileged = ['admin', 'super_admin', 'professor'].includes(requesterRole);
+      if (!isPrivileged) {
+        const adminIds = await User.find({ role: { $in: ['admin', 'super_admin'] } }).select('_id');
+        const adminIdList = adminIds.map(u => u._id);
+        filters.actorId = filters.actorId
+          ? { $and: [filters.actorId, { $nin: adminIdList }] }
+          : { $nin: adminIdList };
+      }
 
       const numericLimit = Math.min(parseInt(limit, 10) || 50, 100);
       const numericPage = Math.max(parseInt(page, 10) || 1, 1);
@@ -31,7 +43,8 @@ class AuditController {
           actor: {
             id: log.actor?._id,
             name: log.actor?.name || 'Usuario eliminado',
-            email: log.actor?.email || 'Email no disponible'
+            email: log.actor?.email || 'Email no disponible',
+            role: log.actor?.role
           },
           document: {
             id: log.document?._id,
@@ -40,7 +53,8 @@ class AuditController {
           },
           description: log.description,
           comment: log.comment,
-          createdAt: log.createdAt
+          createdAt: log.createdAt,
+          isAdminAction: ['admin', 'super_admin'].includes(log.actor?.role)
         })),
         pagination: {
           total,
@@ -60,7 +74,17 @@ class AuditController {
 
   static async getAuditStats(req, res) {
     try {
+      const requesterRole = req.user?.role;
+      const isPrivileged = ['admin', 'super_admin', 'professor'].includes(requesterRole);
+
+      let matchStage = {};
+      if (!isPrivileged) {
+        const adminIds = await User.find({ role: { $in: ['admin', 'super_admin'] } }).select('_id');
+        matchStage = { actorId: { $nin: adminIds.map(u => u._id) } };
+      }
+
       const stats = await AuditLog.aggregate([
+        { $match: matchStage },
         {
           $group: {
             _id: '$action',

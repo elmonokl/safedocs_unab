@@ -19,11 +19,11 @@ const auditLogSchema = new mongoose.Schema({
   documentId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Document',
-    required: true,
+    required: false,
   },
   action: {
     type: String,
-    enum: ['upload', 'delete', 'view', 'download', 'update', 'comment', 'like', 'share', 'add_favorite', 'remove_favorite'],
+    enum: ['upload', 'delete', 'view', 'download', 'update', 'comment', 'like', 'share', 'add_favorite', 'remove_favorite', 'account_delete'],
     required: true,
     index: true,
   },
@@ -54,7 +54,7 @@ auditLogSchema.virtual('actor', {
   localField: 'actorId',
   foreignField: '_id',
   justOne: true,
-  options: { select: 'name email' }
+  options: { select: 'name email role' }
 });
 
 auditLogSchema.virtual('document', {

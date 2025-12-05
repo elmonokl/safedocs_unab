@@ -9,9 +9,9 @@ const router = express.Router();
 
 // Validaciones centralizadas en middleware/validations.js
 
-// Rutas públicas
-router.post('/register', authValidations.register, handleValidationErrors, authRateLimiter, AuthController.register);
-router.post('/login', authValidations.login, handleValidationErrors, authRateLimiter, AuthController.login);
+// Rutas públicas (se removió rate limit para evitar bloqueos de 15 min)
+router.post('/register', authValidations.register, handleValidationErrors, AuthController.register);
+router.post('/login', authValidations.login, handleValidationErrors, AuthController.login);
 
 // Rutas protegidas
 router.get('/profile', authenticateToken, AuthController.getProfile);

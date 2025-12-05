@@ -91,36 +91,8 @@ const optionalAuthenticateToken = async (req, res, next) => {
   }
 };
 
-// Rate limiter para rutas de autenticación (login/register)
-// Limita a 5 intentos por 15 minutos para prevenir ataques de fuerza bruta
-const authRateLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 5,
-  message: (req, res) => {
-    const resetHeader = res.get('X-RateLimit-Reset');
-    let resetTime;
-    let secondsRemaining;
-    
-    if (resetHeader) {
-      resetTime = parseInt(resetHeader);
-      secondsRemaining = resetTime - Math.floor(Date.now() / 1000);
-    } else {
-      secondsRemaining = 15 * 60;
-      resetTime = Math.floor(Date.now() / 1000) + secondsRemaining;
-    }
-    
-    const minutesRemaining = Math.max(1, Math.ceil(secondsRemaining / 60));
-    
-    return {
-      success: false,
-      message: `Demasiados intentos de autenticación. Intenta de nuevo en ${minutesRemaining} ${minutesRemaining === 1 ? 'minuto' : 'minutos'}`,
-      retryAfter: secondsRemaining,
-      resetTime: resetTime
-    };
-  },
-  standardHeaders: true,
-  legacyHeaders: false,
-});
+// Rate limiter para rutas de autenticación (deshabilitado para evitar bloqueos)
+const authRateLimiter = (req, res, next) => next();
 
 // Rate limiter general para todas las rutas
 // Limita a 100 solicitudes por 15 minutos

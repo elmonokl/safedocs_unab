@@ -106,7 +106,7 @@ class DocumentController {
       const userId = req.user.userId;
       const userRole = req.user.role;
 
-      if (userRole !== 'professor') {
+      if (!['professor', 'admin', 'super_admin'].includes(userRole)) {
         try {
           await fs.unlink(req.file.path);
         } catch (unlinkError) {
@@ -114,7 +114,7 @@ class DocumentController {
         }
         return res.status(403).json({
           success: false,
-          message: 'Solo los profesores pueden subir documentos oficiales'
+          message: 'Solo profesores o administradores pueden subir documentos oficiales'
         });
       }
 
